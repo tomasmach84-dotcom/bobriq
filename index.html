@@ -3,7 +3,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gcm4EvhrCrU18uk3OPkykBQ3Z9Gyqs0HhEK17g0RdoA=' 'sha256-aJ6a2t036sEzrOBXeB9t/T5winZaj80qjrgHG2+gW+8=' 'sha256-LJMKSidUjJ5fO12ASqcNv2RVtuSM23vNRxiNQJSt3mI=' 'sha256-19sOFDE4iNHWf2ZU0WyorWFjlVYgVhA1Xd4IJ1H3SWg=' 'sha256-kS9WulLGdVJEIehhSWER8jxz0GJ1N6vyfoxxnA+11E4=' 'sha256-qiGRJKG6J8IvTZrxlPN/IErtocDNWVHdrC2kaSj4KqM=' 'sha256-0EGSO1m39/CngQFKHUiiIeoVI7NmMulMbzmnj/AhxBs='; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data: 'self'; media-src data: blob:; connect-src 'self' https://bobriq-licence.bobriq.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KXrqBEuup45ihlFpJaQNiYg7dEo9HbIygt4UucDc/c4=' 'sha256-aJ6a2t036sEzrOBXeB9t/T5winZaj80qjrgHG2+gW+8=' 'sha256-LJMKSidUjJ5fO12ASqcNv2RVtuSM23vNRxiNQJSt3mI=' 'sha256-19sOFDE4iNHWf2ZU0WyorWFjlVYgVhA1Xd4IJ1H3SWg=' 'sha256-wvFjcSsIKX66e0N3HEJGWg2mu6oJwQ1txZ3taY89SyA=' 'sha256-qiGRJKG6J8IvTZrxlPN/IErtocDNWVHdrC2kaSj4KqM=' 'sha256-tkMKAUnjQscI8mwsBYNRqcZHuODk+eLcGcIVT0TSsQo='; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data: 'self'; media-src data: blob:; connect-src 'self' https://bobriq-licence.bobriq.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BOBRIQ</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -52,6 +52,7 @@
   .prenos { display: none; margin-top: 12px; text-align: left; font-size: .92rem; color: #20180f; }
   .prenos p { margin-bottom: 10px; color: #20180f; }
   .prenos button { width: 100%; min-height: 46px; font-size: 15px; font-weight: 700; background: #fffdf6; color: #20180f; border: 3px solid #20180f; border-radius: 14px; box-shadow: 3px 3px 0 #20180f; cursor: pointer; }
+  .ios { display: none; background: #fff3de; border: 3px solid #20180f; border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; font-size: .9rem; line-height: 1.5; text-align: left; }
   .busy { display: none; font-weight: 700; font-size: .95rem; margin-top: 12px; color: #16294a; }
 </style>
 </head>
@@ -60,6 +61,7 @@
   <img src="icons/icon-192.png" alt="BOBRIQ">
   <h1>BOBR<span style="color:#e0a922">IQ</span></h1>
   <p>Zadej svůj licenční kód a pustím tě dál. Kód jsi dostal/a při nákupu a platí pro jedno zařízení.</p>
+  <div class="ios" id="ios"><b>iPhone:</b> nejdřív přidej BOBRIQ na plochu (dole tlačítko Sdílet, pak Přidat na plochu). Potom zavři Safari, otevři BOBRIQ <b>z ikony na ploše</b> a kód zadej až tam. Ikona na ploše si pamatuje věci zvlášť, takže kód zadaný tady by v ní už nefungoval.</div>
   <form id="f" autocomplete="off">
     <input id="pw" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="30" placeholder="BOBR-XXXX-XXXX-XXXX-XXXX" aria-label="Licenční kód" autofocus>
     <label class="remember"><input type="checkbox" id="remember" checked> Zapamatovat na tomhle zařízení</label>
@@ -71,7 +73,7 @@
   <div class="busy" id="busy">Odemykám&hellip;</div>
 </div>
 <script>
-var IV = 'SiKC+ZuXVYOUolzn';
+var IV = 'yA3zA2joM6Z90u7h';
 var SERVER = 'https://bobriq-licence.bobriq.workers.dev';
 var GRACE_DNI = 14;   // tak dlouho smí appka běžet bez kontroly u serveru (např. na cestách bez internetu)
 function b64(s){ var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -158,6 +160,13 @@ async function tryKod(kod, remember, prenos){
   }
   var el = document.getElementById('pw'); if (el) { el.focus(); el.select(); }
 }
+// iPhone: ikona na ploše má vlastní paměť, kód se má zadat až v ní
+(function(){
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var samostatne = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (ios && !samostatne && !ls('bq_lic_v1')) { var e = document.getElementById('ios'); if (e) e.style.display = 'block'; }
+})();
 // pomlčky a předpona BOBR se doplňují samy při psaní i vložení
 document.getElementById('pw').addEventListener('input', function(){
   var pole = this;
