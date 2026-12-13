@@ -3,7 +3,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KXrqBEuup45ihlFpJaQNiYg7dEo9HbIygt4UucDc/c4=' 'sha256-aJ6a2t036sEzrOBXeB9t/T5winZaj80qjrgHG2+gW+8=' 'sha256-LJMKSidUjJ5fO12ASqcNv2RVtuSM23vNRxiNQJSt3mI=' 'sha256-19sOFDE4iNHWf2ZU0WyorWFjlVYgVhA1Xd4IJ1H3SWg=' 'sha256-wvFjcSsIKX66e0N3HEJGWg2mu6oJwQ1txZ3taY89SyA=' 'sha256-qiGRJKG6J8IvTZrxlPN/IErtocDNWVHdrC2kaSj4KqM=' 'sha256-tkMKAUnjQscI8mwsBYNRqcZHuODk+eLcGcIVT0TSsQo='; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data: 'self'; media-src data: blob:; connect-src 'self' https://bobriq-licence.bobriq.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MNDrJWGX63jbF8BHNexJX+e2RTshOgL7Kq1CQU2NdFo=' 'sha256-aJ6a2t036sEzrOBXeB9t/T5winZaj80qjrgHG2+gW+8=' 'sha256-LJMKSidUjJ5fO12ASqcNv2RVtuSM23vNRxiNQJSt3mI=' 'sha256-19sOFDE4iNHWf2ZU0WyorWFjlVYgVhA1Xd4IJ1H3SWg=' 'sha256-QGKHd+yCXo4fYcFMusJyYNdae0YqG5kcheb+tF1+Poo=' 'sha256-qiGRJKG6J8IvTZrxlPN/IErtocDNWVHdrC2kaSj4KqM=' 'sha256-CrY4vtWQv8rke/MZxNg931aqfBpSx0p/8LSUR+EeIro='; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data: 'self'; media-src data: blob:; connect-src 'self' https://bobriq-licence.bobriq.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BOBRIQ</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -73,7 +73,7 @@
   <div class="busy" id="busy">Odemykám&hellip;</div>
 </div>
 <script>
-var IV = 'yA3zA2joM6Z90u7h';
+var IV = 'i32xC7nNi2dCcV/A';
 var SERVER = 'https://bobriq-licence.bobriq.workers.dev';
 var GRACE_DNI = 14;   // tak dlouho smí appka běžet bez kontroly u serveru (např. na cestách bez internetu)
 function b64(s){ var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -204,7 +204,19 @@ document.getElementById('prenos-b').addEventListener('click', function(){ tryKod
   try {
     var key = await crypto.subtle.importKey('raw', b64(saved), { name: 'AES-GCM' }, true, ['decrypt']);
     await unlockWith(key, true);
-  } catch (e) { ls('bobriq_k', null); show('busy', false); }
+  } catch (e) {
+    /* Odemknutí se nepovedlo. Nejčastěji brána a šifrovaná appka pocházejí z dvou různých verzí
+       (právě proběhla aktualizace). Klíč proto hned nemažeme: nejdřív jednou načteme stránku znovu. */
+    var pokus = null; try { pokus = sessionStorage.getItem('bq_znovu'); } catch (x) {}
+    if (!pokus) {
+      try { sessionStorage.setItem('bq_znovu', '1'); } catch (x) {}
+      try { navigator.serviceWorker.getRegistration().then(function (g) { return g && g.update(); }).catch(function () {}).then(function () { location.reload(); }); }
+      catch (x) { location.reload(); }
+      return;
+    }
+    ls('bobriq_k', null); show('busy', false);
+    chyba('Appku se nepodařilo otevřít. Zavři ji úplně a otevři znovu. Kdyby to nešlo, zadej kód znovu.');
+  }
 })();
 // offline vrstva: nová verze počká, dokud jí neřekneme „teď" (otevřené záložky se nepřepnou pod rukama)
 (function () {
