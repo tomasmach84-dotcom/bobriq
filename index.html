@@ -3,7 +3,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/9jE/WQn/u8A8LyquV2EgKNR+vs4zHvFt7Wc85ZVUis=' 'sha256-aJ6a2t036sEzrOBXeB9t/T5winZaj80qjrgHG2+gW+8=' 'sha256-LJMKSidUjJ5fO12ASqcNv2RVtuSM23vNRxiNQJSt3mI=' 'sha256-19sOFDE4iNHWf2ZU0WyorWFjlVYgVhA1Xd4IJ1H3SWg=' 'sha256-hq4KQ7c6AOoBF5esy7qM5qV7/2VL6J+6X87c7GUrPlY=' 'sha256-qiGRJKG6J8IvTZrxlPN/IErtocDNWVHdrC2kaSj4KqM=' 'sha256-Thj9yTpTg9kiOqzD7OBBYGwXYJhS2Diq40iXHPibDfI='; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data: 'self'; media-src data: blob:; connect-src 'self' https://bobriq-licence.bobriq.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Gcm4EvhrCrU18uk3OPkykBQ3Z9Gyqs0HhEK17g0RdoA=' 'sha256-aJ6a2t036sEzrOBXeB9t/T5winZaj80qjrgHG2+gW+8=' 'sha256-LJMKSidUjJ5fO12ASqcNv2RVtuSM23vNRxiNQJSt3mI=' 'sha256-19sOFDE4iNHWf2ZU0WyorWFjlVYgVhA1Xd4IJ1H3SWg=' 'sha256-kS9WulLGdVJEIehhSWER8jxz0GJ1N6vyfoxxnA+11E4=' 'sha256-qiGRJKG6J8IvTZrxlPN/IErtocDNWVHdrC2kaSj4KqM=' 'sha256-0EGSO1m39/CngQFKHUiiIeoVI7NmMulMbzmnj/AhxBs='; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data: 'self'; media-src data: blob:; connect-src 'self' https://bobriq-licence.bobriq.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BOBRIQ</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -71,7 +71,7 @@
   <div class="busy" id="busy">Odemykám&hellip;</div>
 </div>
 <script>
-var IV = '+k15n8qaRfphkReZ';
+var IV = 'SiKC+ZuXVYOUolzn';
 var SERVER = 'https://bobriq-licence.bobriq.workers.dev';
 var GRACE_DNI = 14;   // tak dlouho smí appka běžet bez kontroly u serveru (např. na cestách bez internetu)
 function b64(s){ var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -84,6 +84,7 @@ function normalizuj(t){
   if (s.length > 16 && s.indexOf('BOBR') === 0) s = s.slice(4);
   return s;
 }
+function datumCz(iso){ var m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})/.exec(String(iso || '')); return m ? (Number(m[3]) + '. ' + Number(m[2]) + '. ' + m[1]) : String(iso || ''); }
 function formatKod(t){ var n = normalizuj(t); return n.length === 16 ? 'BOBR-' + n.match(/.{4}/g).join('-') : ''; }
 // stejné ID zařízení jako v aplikaci (src/licence.js), ať se licence a brána shodnou
 function idZarizeni(){
@@ -120,8 +121,16 @@ async function tryKod(kod, remember, prenos){
   var k = formatKod(kod);
   if (!k) { show('busy', false); chyba('Kód je krátký. Má 16 znaků ve tvaru BOBR-XXXX-XXXX-XXXX-XXXX.'); return; }
   posledniKod = k;
+  var r;
   try {
-    var r = await posli(prenos ? '/api/prenos' : '/api/aktivace', { klic: k, zarizeni: idZarizeni(), nazev: nazevZarizeni() });
+    r = await posli(prenos ? '/api/prenos' : '/api/aktivace', { klic: k, zarizeni: idZarizeni(), nazev: nazevZarizeni() });
+  } catch (e) {
+    show('busy', false);
+    chyba('Teď se nepodařilo připojit k internetu. Zkus to prosím znovu, až budeš online.');
+    var pole = document.getElementById('pw'); if (pole) { pole.focus(); pole.select(); }
+    return;
+  }
+  try {
     show('busy', false);
     if (r.kod === 200 && r.telo.klicAppky) {
       ls('bq_lic_v1', JSON.stringify({ doklad: r.telo.doklad, podpis: r.telo.podpis }));
@@ -137,15 +146,15 @@ async function tryKod(kod, remember, prenos){
     else if (r.kod === 409) {
       document.getElementById('prenos-t').textContent = r.telo.muzePrenest
         ? 'Tenhle kód už je aktivní na jiném zařízení. Licence platí pro jedno zařízení. Můžeš ji přenést sem, na původním zařízení se pak appka po čase zamkne.'
-        : 'Tenhle kód už je aktivní na jiném zařízení. Přenést ho jinam půjde zase ' + (r.telo.prenosAzDo || 'později') + '.';
+        : 'Tenhle kód už je aktivní na jiném zařízení. Přenést ho jinam půjde zase ' + (datumCz(r.telo.prenosAzDo) || 'později') + '.';
       document.getElementById('prenos-b').style.display = r.telo.muzePrenest ? 'block' : 'none';
       show('prenos', true);
     }
-    else if (r.kod === 429) chyba(r.telo.prenosAzDo ? 'Přenos půjde znovu až ' + r.telo.prenosAzDo + '.' : 'Příliš mnoho pokusů. Zkus to za minutu.');
+    else if (r.kod === 429) chyba(r.telo.prenosAzDo ? 'Přenos půjde znovu až ' + datumCz(r.telo.prenosAzDo) + '.' : 'Příliš mnoho pokusů. Zkus to za minutu.');
     else chyba('Server teď neodpovídá. Zkus to prosím za chvíli.');
   } catch (e) {
     show('busy', false);
-    chyba('Teď se nepodařilo připojit k internetu. Zkus to prosím znovu, až budeš online.');
+    chyba('Server kód přijal, ale aplikaci se nepodařilo otevřít. Zavři ji úplně a otevři znovu. Kód znovu zadej jako obyčejné zadání, ne jako přenos. (' + String(e && e.name || 'chyba') + ')');
   }
   var el = document.getElementById('pw'); if (el) { el.focus(); el.select(); }
 }
